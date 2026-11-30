@@ -8,6 +8,10 @@ export const API_BASE_URL =
   import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '' : 'http://127.0.0.1:8000')
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 const REQUEST_TIMEOUT_MS = 90000
+// The free server restarts after a crash or idle spin-down and answers 502/503/504 for a few minutes meanwhile.
+const RETRY_WINDOW_MS = 240000
+const RETRY_DELAY_MS = 8000
+const RETRYABLE_STATUSES = new Set([502, 503, 504])
 
 const sessionReportCache = new Map()
 
@@ -44,6 +48,25 @@ export async function analyzeImage(file, options = {}) {
     return report
   }
 
+  const deadline = Date.now() + RETRY_WINDOW_MS
+  let attempt = 0
+
+  for (;;) {
+    try {
+      return await postAnalyze(file, options)
+    } catch (err) {
+      const retryable = err.retryable && !options.signal?.aborted && Date.now() + RETRY_DELAY_MS < deadline
+      if (!retryable) {
+        throw err.retryable ? new Error(err.message) : err
+      }
+      attempt += 1
+      options.onRetry?.(attempt)
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+    }
+  }
+}
+
+async function postAnalyze(file, options) {
   const formData = new FormData()
   formData.append('file', file)
 
@@ -67,7 +90,9 @@ export async function analyzeImage(file, options = {}) {
     clearTimeout(timeoutId)
 
     if (!response.ok) {
-      throw new Error(await parseErrorMessage(response))
+      const error = new Error(await parseErrorMessage(response))
+      error.retryable = RETRYABLE_STATUSES.has(response.status)
+      throw error
     }
 
     const data = await response.json()
@@ -82,7 +107,9 @@ export async function analyzeImage(file, options = {}) {
       throw new Error(`Analysis timed out after ${REQUEST_TIMEOUT_MS / 1000} seconds. Please try again with a smaller image.`)
     }
     if (isNetworkError(err)) {
-      throw new Error("Can't reach the server, please verify the backend is running.")
+      const offline = new Error("Can't reach the server, please verify the backend is running.")
+      offline.retryable = true
+      throw offline
     }
     throw err
   }

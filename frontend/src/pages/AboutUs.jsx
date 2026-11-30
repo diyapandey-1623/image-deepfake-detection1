@@ -18,91 +18,68 @@ const TECH_STACK = [
   },
 ]
 
+const SECTION_HEADING =
+  'font-heading font-extrabold text-2xl sm:text-3xl text-chalk tracking-tight'
+const BODY_TEXT = 'font-mono text-sm text-chalk/85 leading-relaxed max-w-[68ch]'
+
 export default function AboutUs() {
   return (
     <div className="bg-onyx text-chalk min-h-screen py-16 sm:py-24">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20 sm:space-y-24">
-        {/* 1. Hero Section */}
-        <section className="space-y-4 pt-2">
+        <header className="space-y-4">
           <h1 className="font-heading font-extrabold text-4xl sm:text-6xl tracking-tight text-chalk">
             Explainable face forensics, built in the open.
           </h1>
           <p className="font-serif italic text-2xl text-chalk/90 max-w-2xl leading-snug">
             Turning black-box deepfake scores into inspectable probabilities, facial heatmaps, and honest uncertainty.
           </p>
-        </section>
+        </header>
 
-        {/* 2. Project Story */}
-        <section className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-            <div className="md:col-span-4">
-              <div className="font-mono text-xs font-bold text-chalk/70 mb-2">
-                01 · Project Story
-              </div>
-              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-chalk tracking-tight">
-                Why we built FakeLens.
-              </h2>
-            </div>
-            <div className="md:col-span-8 bg-chalk/5 border border-chalk/15 rounded-xl p-6 sm:p-8 shadow-panel space-y-4 text-xs font-mono text-chalk/90 leading-relaxed max-w-2xl">
-              <p>
-                Synthetic portrait generators have made convincing fake faces easy to produce. Meanwhile, many online detectors output an opaque &ldquo;fake&rdquo; badge with zero explanation of what triggered the score.
-              </p>
-              <p>
-                FakeLens pairs a Vision Transformer classifier with MTCNN face localization and Grad-CAM regional heatmaps. Error Level Analysis (ELA) and EXIF header auditing ensure anyone inspecting an image can examine attention zones alongside real-world limitations.
-              </p>
-            </div>
+        <section className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-start">
+          <h2 className={`${SECTION_HEADING} md:col-span-4`}>Why we built FakeLens.</h2>
+          <div className="md:col-span-8 bg-chalk/5 border border-chalk/15 rounded-xl p-6 sm:p-8 shadow-panel space-y-5">
+            <p className={BODY_TEXT}>
+              Synthetic portrait generators have made convincing fake faces easy to produce. Meanwhile, many online detectors output an opaque &ldquo;fake&rdquo; badge with zero explanation of what triggered the score.
+            </p>
+            <p className={BODY_TEXT}>
+              FakeLens pairs a Vision Transformer classifier with MTCNN face localization and Grad-CAM regional heatmaps.
+            </p>
+            <p className={BODY_TEXT}>
+              Error Level Analysis (ELA) and EXIF header auditing ensure anyone inspecting an image can examine attention zones alongside real-world limitations.
+            </p>
           </div>
         </section>
 
-        {/* 3. Tech Stack */}
         <section className="space-y-6">
-          <div>
-            <div className="font-mono text-xs font-bold text-chalk/70 mb-2">
-              02 · Tech Stack
-            </div>
-            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-chalk tracking-tight">
-              Tools powering the system.
-            </h2>
-          </div>
+          <h2 className={SECTION_HEADING}>Tools powering the system.</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TECH_STACK.map((stack) => {
-              return (
-                <div
-                  key={stack.group}
-                  className="bg-chalk/5 border border-chalk/15 rounded-xl p-6 shadow-panel space-y-4 hover:border-chalk/30 transition-colors"
-                >
-                  <div>
-                    <h3 className="font-heading font-bold text-lg text-chalk">
-                      {stack.group}
-                    </h3>
-                  </div>
-                  <ul className="space-y-2 font-mono text-xs text-chalk/80">
-                    {stack.items.map((item) => (
-                      <li key={item} className="flex items-center">
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            })}
+            {TECH_STACK.map((stack) => (
+              <div
+                key={stack.group}
+                className="bg-chalk/5 border border-chalk/15 rounded-xl p-6 shadow-panel space-y-4 hover:border-chalk/30 transition-colors"
+              >
+                <h3 className="font-heading font-bold text-lg text-chalk">{stack.group}</h3>
+                <ul className="space-y-2 font-mono text-xs text-chalk/80">
+                  {stack.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* 4. Creator & Source Section */}
-        <section className="bg-chalk/5 border border-chalk/15 rounded-xl p-6 sm:p-8 shadow-panel">
+        <section className="bg-chalk/5 border border-chalk/15 rounded-xl p-6 sm:p-8 shadow-panel space-y-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
-              <div className="font-mono text-xs font-bold text-chalk/70 mb-2">
-                03 · Creator &amp; Source
+            <div className="space-y-4">
+              <h2 className={SECTION_HEADING}>Open-source research &amp; engineering</h2>
+              <div className="space-y-3">
+                <p className={BODY_TEXT}>Maintained as an open facial forensics project.</p>
+                <p className={BODY_TEXT}>
+                  Explore the training scripts, reproducibility guide, and full FastAPI + React codebase on GitHub or connect via LinkedIn.
+                </p>
               </div>
-              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-chalk tracking-tight">
-                Open-source research &amp; engineering
-              </h2>
-              <p className="text-xs font-mono text-chalk/80 leading-relaxed max-w-2xl">
-                Maintained as an open facial forensics project. Explore the training scripts, reproducibility guide, and full FastAPI + React codebase on GitHub or connect via LinkedIn.
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -128,10 +105,8 @@ export default function AboutUs() {
             </div>
           </div>
 
-          <div className="mt-8 pt-4 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
-            <span className="text-chalk/70">
-              Want to inspect a photo now?
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
+            <span className="text-chalk/70">Want to inspect a photo now?</span>
             <Link
               to="/detect"
               className="inline-flex items-center gap-1.5 font-bold text-violet hover:underline focus-ring rounded"

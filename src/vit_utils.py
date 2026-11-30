@@ -9,9 +9,6 @@ import os
 from pathlib import Path
 from typing import Optional
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 from PIL import Image
 from torch.utils.data import Dataset
 
@@ -82,6 +79,11 @@ class RealFakeDataset(Dataset):
 
 def plot_confusion_matrix(cm, class_names, output_path: str, title: str = "Confusion Matrix") -> None:
     """Renders and saves a confusion matrix heatmap PNG."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots(figsize=(6, 5))
     cax = ax.matshow(cm, cmap=plt.cm.Blues, alpha=0.85)
 

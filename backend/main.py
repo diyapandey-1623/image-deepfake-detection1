@@ -5,12 +5,14 @@ FastAPI REST Application for Deepfake Detection & Facial Forensics.
 """
 
 import asyncio
+import ctypes
 import gc
 import io
 import os
+import threading
 import time
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
@@ -66,6 +68,84 @@ def _init_model() -> BaseDeepfakeModel:
 
 KEEP_ALIVE_INTERVAL_S = 300
 KEEP_ALIVE_RETRY_S = 30
+
+# One analysis at a time: each overlapping request needs tens of MB of activations on top of a
+# ~230MB baseline, and three at once exhaust a 512MB instance (HTTP 502 until Render restarts it).
+ANALYSIS_MAX_WAITING = 3
+ANALYSIS_WAIT_TIMEOUT_S = 75
+# Photos above this many pixels (a 12MP phone photo is 12.2M) are shrunk before the checks run;
+# ELA alone needs ~7 bytes per pixel and a 48MP photo would need ~430MB.
+MAX_ANALYSIS_PIXELS = int(os.getenv("MAX_ANALYSIS_PIXELS", "12500000"))
+
+try:
+    _LIBC = ctypes.CDLL("libc.so.6")
+except OSError:
+    _LIBC = None
+
+
+class _AnalysisGate:
+    def __init__(self, max_waiting: int, wait_timeout_s: float):
+        self._running = threading.Lock()
+        self._guard = threading.Lock()
+        self._waiting = 0
+        self._max_waiting = max_waiting
+        self._wait_timeout_s = wait_timeout_s
+
+    @staticmethod
+    def _busy() -> HTTPException:
+        return HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The analysis server is busy with other images. Please retry in a few seconds.",
+            headers={"Retry-After": "10"},
+        )
+
+    @contextmanager
+    def slot(self):
+        with self._guard:
+            if self._waiting >= self._max_waiting:
+                raise self._busy()
+            self._waiting += 1
+        try:
+            acquired = self._running.acquire(timeout=self._wait_timeout_s)
+        finally:
+            with self._guard:
+                self._waiting -= 1
+        if not acquired:
+            raise self._busy()
+        try:
+            yield
+        finally:
+            self._running.release()
+
+
+_analysis_gate = _AnalysisGate(ANALYSIS_MAX_WAITING, ANALYSIS_WAIT_TIMEOUT_S)
+
+
+def _release_memory() -> None:
+    """Hand freed heap pages back to the OS; glibc otherwise keeps them and RSS ratchets up per request."""
+    gc.collect()
+    if _LIBC is not None:
+        _LIBC.malloc_trim(0)
+
+
+def _limit_pixels(image: Image.Image) -> None:
+    """Shrink an oversized photo in place (EXIF and orientation are kept on the same object).
+
+    JPEGs are decoded at 1/2, 1/4 or 1/8 scale straight from the DCT, so a 48MP photo never
+    exists in memory at full size (it would need ~145MB for the pixels alone).
+    """
+    width, height = image.size
+    if width * height <= MAX_ANALYSIS_PIXELS:
+        return
+    if image.format == "JPEG":
+        for scale in (2, 4, 8):
+            if (width // scale) * (height // scale) <= MAX_ANALYSIS_PIXELS or scale == 8:
+                image.draft("RGB", (width // scale, height // scale))
+                break
+    width, height = image.size
+    if width * height > MAX_ANALYSIS_PIXELS:
+        factor = (MAX_ANALYSIS_PIXELS / (width * height)) ** 0.5
+        image.thumbnail((max(1, int(width * factor)), max(1, int(height * factor))), Image.Resampling.BOX)
 
 
 async def _keep_alive():
@@ -156,7 +236,7 @@ def get_active_mtcnn():
 
 @app.get("/health", response_model=HealthStatus)
 @app.get("/api/health", response_model=HealthStatus)
-def health_check():
+async def health_check():
     model = get_active_model()
     return HealthStatus(
         status="healthy",
@@ -198,6 +278,14 @@ def analyze_image(file: UploadFile = File(...)):
             detail=f"Unsupported MIME type '{file.content_type}'. Allowed MIME types: {', '.join(sorted(ALLOWED_MIME_TYPES))}",
         )
 
+    with _analysis_gate.slot():
+        try:
+            return _run_analysis(file, filename)
+        finally:
+            _release_memory()
+
+
+def _run_analysis(file: UploadFile, filename: str) -> AnalyzeResponse:
     model = get_active_model()
     mtcnn = get_active_mtcnn()
     max_bytes = MAX_UPLOAD_MB * 1024 * 1024
@@ -225,12 +313,15 @@ def analyze_image(file: UploadFile = File(...)):
 
         # Inspect EXIF/metadata and ELA on the unresized original before RGB conversion/downscaling
         _, meta_flags = check_metadata(raw_image)
+        _limit_pixels(raw_image)
         ela_flag, _ = check_ela(raw_image, quality=90)
         del contents
         gc.collect()
 
         # Apply EXIF orientation before RGB conversion so portrait camera/phone photos aren't fed sideways
-        pil_image = ImageOps.exif_transpose(raw_image).convert("RGB")
+        # (transposed in place and converted only if needed, so the full-size pixels are never copied)
+        ImageOps.exif_transpose(raw_image, in_place=True)
+        pil_image = raw_image if raw_image.mode == "RGB" else raw_image.convert("RGB")
         if max(pil_image.size) > 1024:
             pil_image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
             norm_buf = io.BytesIO()
