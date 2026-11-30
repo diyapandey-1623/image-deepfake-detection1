@@ -3,22 +3,16 @@ import FoldText from './FoldText'
 
 const USE_CASES = [
   {
-    kicker: 'Media & Publishing',
     title: 'Pre-Publishing Editorial Review',
     desc: 'Screen contributor portraits and press photos before publication. Cross-checks camera EXIF signatures against neural texture cues.',
-    badge: 'EXIF + ViT',
   },
   {
-    kicker: 'Identity & Trust',
     title: 'Profile & Avatar Integrity',
     desc: 'Detect synthetic or AI-generated headshots during account onboarding. Locates facial landmark boundaries to detect generator blending seams.',
-    badge: 'MTCNN + Patches',
   },
   {
-    kicker: 'Security Auditing',
     title: 'Forensic Moderation Triage',
     desc: 'First-line triage for reported images. Generates inspectable Grad-CAM heatmaps and PDF records for human analyst escalation.',
-    badge: 'Grad-CAM + PDF',
   },
 ]
 
@@ -27,9 +21,6 @@ export default function UseCasesSection() {
     <section id="use-cases" className="bg-onyx text-chalk py-16 sm:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="max-w-3xl">
-          <div className="font-mono text-xs font-bold text-chalk/70 mb-2">
-            Practical Applications · Real-World Forensics
-          </div>
           <h2 className="font-heading font-extrabold text-3xl sm:text-5xl tracking-tight text-chalk">
             <FoldText
               text="Built for honest forensic screening."
@@ -65,20 +56,9 @@ export default function UseCasesSection() {
                 className="h-full bg-chalk/5 border border-chalk/10 rounded-xl p-6 flex flex-col justify-between hover:border-violet/40 hover:bg-chalk/10 transition-colors shadow-panel"
               >
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="font-mono text-[11px] font-bold text-violet uppercase tracking-wider">
-                      {item.kicker}
-                    </div>
-                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-chalk/10 text-chalk border border-chalk/20">
-                      {item.badge}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="font-heading font-bold text-lg text-chalk tracking-tight">
-                      {item.title}
-                    </h3>
-                  </div>
+                  <h3 className="font-heading font-bold text-lg text-chalk tracking-tight">
+                    {item.title}
+                  </h3>
 
                   <p className="font-mono text-xs text-chalk/80 leading-relaxed">
                     {item.desc}

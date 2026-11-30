@@ -69,18 +69,15 @@ export default function ReasonsList({ result }) {
 
               let badgeBg = 'bg-chalk/10 text-chalk border-chalk/20'
               let barColor = 'bg-chalk/30'
-              let dotColor = 'bg-chalk/30'
               let levelLabel = 'Low Influence'
 
               if (isHigh) {
                 badgeBg = 'bg-chalk text-onyx font-bold border-chalk'
                 barColor = 'bg-chalk'
-                dotColor = 'bg-chalk'
                 levelLabel = 'High Influence'
               } else if (isMod) {
                 badgeBg = 'bg-violet/20 text-violet font-semibold border-violet'
                 barColor = 'bg-violet'
-                dotColor = 'bg-violet'
                 levelLabel = 'Moderate Influence'
               }
 

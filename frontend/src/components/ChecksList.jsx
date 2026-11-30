@@ -34,9 +34,6 @@ export default function ChecksList() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Section Header */}
         <div className="max-w-3xl">
-          <div className="font-mono text-xs font-bold text-chalk/70 mb-2">
-            How It Works · Four-Step Pipeline
-          </div>
           <h2 className="font-heading font-extrabold text-3xl sm:text-5xl tracking-tight text-chalk">
             <FoldText
               text="Four checks. Clear signals."
