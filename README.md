@@ -1,5 +1,9 @@
 # FakeLens: Image Deepfake Detection System
 
+**Live demo:** [https://fakelens-api.onrender.com](https://fakelens-api.onrender.com)
+
+> Hosted on Render's free tier, so the first request after a period of inactivity can take up to a minute while the server wakes up.
+
 An end-to-end deepfake detection application with a fine-tuned Vision Transformer backbone, MTCNN facial localization, Grad-CAM explainability with 5-region anatomical analysis, Error Level Analysis (ELA), EXIF metadata inspection, an automated SQLite audit log, downloadable PDF forensic reports, and a React + Tailwind CSS web interface.
 
 ---
