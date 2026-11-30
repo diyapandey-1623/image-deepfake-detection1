@@ -13,6 +13,7 @@ export default function Home() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
   const [abortController, setAbortController] = useState(null)
+  const [retryAttempt, setRetryAttempt] = useState(0)
 
   const handleFileSelect = (file) => {
     setSelectedFile(file)
@@ -41,12 +42,16 @@ export default function Home() {
     if (!selectedFile) return
 
     setIsAnalyzing(true)
+    setRetryAttempt(0)
     setErrorMessage(null)
     const controller = new AbortController()
     setAbortController(controller)
 
     try {
-      const result = await analyzeImage(selectedFile, { signal: controller.signal })
+      const result = await analyzeImage(selectedFile, {
+        signal: controller.signal,
+        onRetry: (attempt) => setRetryAttempt(attempt),
+      })
       navigate(`/result/${result.report_id}`, {
         state: {
           result,
@@ -98,7 +103,14 @@ export default function Home() {
       {/* Main Upload / Analyzing Interaction Card */}
       <div className="max-w-2xl mx-auto mb-12">
         {isAnalyzing ? (
-          <ProgressSteps previewUrl={previewUrl} onCancel={handleCancel} />
+          <>
+            <ProgressSteps previewUrl={previewUrl} onCancel={handleCancel} />
+            {retryAttempt > 0 && (
+              <p className="mt-4 text-center font-mono text-xs text-chalk/70">
+                The server is waking up or busy. Retrying automatically (attempt {retryAttempt + 1})...
+              </p>
+            )}
+          </>
         ) : selectedFile ? (
           <ImagePreview
             file={selectedFile}

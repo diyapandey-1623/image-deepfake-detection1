@@ -35,6 +35,20 @@ from src.class_config import (
 from src.vit_transforms import get_vit_transform
 
 
+def _show_cam_on_image(img: np.ndarray, mask: np.ndarray, image_weight: float = 0.5) -> np.ndarray:
+    """Overlays a [0, 1] CAM mask on an RGB float image as a JET heatmap.
+
+    Same math as pytorch_grad_cam.utils.image.show_cam_on_image(use_rgb=True), which is not
+    imported because loading that package costs ~80MB of RAM on a 512MB instance.
+    """
+    heatmap = cv2.applyColorMap(np.uint8(255 * mask), cv2.COLORMAP_JET)
+    heatmap = cv2.cvtColor(heatmap, cv2.COLOR_BGR2RGB)
+    heatmap = np.float32(heatmap) / 255
+    cam = (1 - image_weight) * heatmap + image_weight * img
+    cam = cam / np.max(cam)
+    return np.uint8(255 * cam)
+
+
 def analyze_cam_regions(
     grayscale_cam: np.ndarray,
     verdict: str = "real",
@@ -168,14 +182,12 @@ class BaseDeepfakeModel(ABC):
         verdict: str,
         fake_prob: float,
     ) -> Tuple[Optional[str], List[Dict[str, Any]], str]:
-        from pytorch_grad_cam.utils.image import show_cam_on_image
-
         try:
             grayscale_cam = np.nan_to_num(grayscale_cam, nan=0.0, posinf=1.0, neginf=0.0)
             grayscale_cam = np.clip(grayscale_cam, 0.0, 1.0)
             h, w = grayscale_cam.shape
             rgb_img = np.array(image.resize((w, h))).astype(np.float32) / 255.0
-            cam_image = show_cam_on_image(rgb_img, grayscale_cam, use_rgb=True)
+            cam_image = _show_cam_on_image(rgb_img, grayscale_cam)
 
             success, buffer = cv2.imencode(".png", cv2.cvtColor(cam_image, cv2.COLOR_RGB2BGR))
             heatmap_b64 = f"data:image/png;base64,{base64.b64encode(buffer).decode('utf-8')}" if success else None

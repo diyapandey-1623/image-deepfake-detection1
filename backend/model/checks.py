@@ -6,8 +6,9 @@ Forensic integrity checks: MTCNN face cropping, EXIF/metadata inspection, and EL
 
 import io
 from typing import List, Tuple
-import numpy as np
-from PIL import ExifTags, Image
+from PIL import ExifTags, Image, ImageChops, ImageStat
+
+ELA_STRIP_ROWS = 256
 
 SUSPICIOUS_SOFTWARE_KEYWORDS = [
     "photoshop", "gimp", "canva", "midjourney", "stable diffusion",
@@ -57,9 +58,17 @@ def check_ela(image: Image.Image, quality: int = 90, threshold: float = 15.0) ->
     rgb.save(buf, format="JPEG", quality=quality)
     buf.seek(0)
 
+    # Differencing uint8 strips and summing their histograms avoids the several full-size float32
+    # arrays a numpy implementation allocates (~600MB for a 12MP photo) and any full-size diff image.
     compressed = Image.open(buf)
-    diff = np.abs(np.array(rgb, dtype=np.float32) - np.array(compressed, dtype=np.float32))
-    mean_error = float(np.mean(diff))
+    if compressed.mode != "RGB":
+        compressed = compressed.convert("RGB")
+    width, height = rgb.size
+    total = 0.0
+    for top in range(0, height, ELA_STRIP_ROWS):
+        box = (0, top, width, min(top + ELA_STRIP_ROWS, height))
+        total += sum(ImageStat.Stat(ImageChops.difference(rgb.crop(box), compressed.crop(box))).sum)
+    mean_error = total / (width * height * 3)
     return bool(mean_error > threshold), round(mean_error, 2)
 
 
